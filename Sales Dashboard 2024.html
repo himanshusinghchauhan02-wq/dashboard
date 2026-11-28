@@ -1,0 +1,384 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sales Dashboard 2024</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: KPI strip on top, then a trend + ranking row, a three-up comparison row, and a heatmap beside the mix bars. */
+:root {
+  --bg: #f3f5f8;
+  --card: #ffffff;
+  --line: #e2e6ed;
+  --grid: #e9edf3;
+  --text: #191919;
+  --text2: #5f6672;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --on-s1: #ffffff;
+  --on-s2: #191919;
+  --good: #1a7f37;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --card: #181c22; --line: #2a303a; --grid: #262c35;
+    --text: #efefef; --text2: #a0a7b3;
+    --series-1: #338ced; --series-2: #e76624;
+    --on-s1: #0b0b0b; --on-s2: #0b0b0b; --good: #4cc26a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --card: #181c22; --line: #2a303a; --grid: #262c35;
+  --text: #efefef; --text2: #a0a7b3;
+  --series-1: #338ced; --series-2: #e76624;
+  --on-s1: #0b0b0b; --on-s2: #0b0b0b; --good: #4cc26a;
+  color-scheme: dark;
+}
+:root { --series-3: #00b894; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --series-3: #00a888; } }
+:root[data-theme="dark"] { --series-3: #00a888; }
+.c12 { grid-column: span 12; }
+.s3b { background: var(--series-3); }
+svg .s3 { fill: var(--series-3); }
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+h1 { font-family: var(--font-head); font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--text2); margin: 4px 0 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--card); gap: 2px; }
+.seg button { font: inherit; font-weight: 500; color: var(--text2); background: transparent; border: 0; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--series-1); color: var(--on-s1); }
+.seg button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.kpi .l { color: var(--text2); font-size: 13px; }
+.kpi .v { font-family: var(--font-head); font-size: 30px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.kpi .n { color: var(--text2); font-size: 12.5px; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 16px; min-width: 0; display: flex; flex-direction: column; }
+.c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; }
+.card h2 { font-family: var(--font-head); font-size: 17px; font-weight: 600; margin: 0; text-wrap: balance; }
+.card .m { color: var(--text2); font-size: 12.5px; margin: 2px 0 12px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12.5px; color: var(--text); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.s1b { background: var(--series-1); } .s2b { background: var(--series-2); }
+svg { display: block; overflow: visible; }
+svg .s1 { fill: var(--series-1); } svg .s2 { fill: var(--series-2); }
+svg .gl { stroke: var(--grid); stroke-width: 1; }
+svg .ax { stroke: var(--text2); stroke-width: 1; opacity: .5; }
+svg .tk { fill: var(--text2); font-size: 12px; font-family: var(--font-body); }
+svg .vl { fill: var(--text); font-size: 12.5px; font-weight: 600; font-family: var(--font-body); }
+svg .ring { stroke: var(--card); stroke-width: 2; }
+svg .lineS { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg .area { fill: var(--series-1); opacity: .12; }
+svg .xh { stroke: var(--text2); stroke-width: 1; stroke-dasharray: 3 3; }
+.tbl-wrap { display: none; overflow-x: auto; }
+body[data-view="tables"] .chart-wrap { display: none; }
+body[data-view="tables"] .tbl-wrap { display: block; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text2); font-weight: 500; }
+.heat { overflow-x: auto; }
+.heat table { border-collapse: separate; border-spacing: 2px; }
+.heat td, .heat th { border: 0; text-align: center; }
+.heat td:first-child, .heat th:first-child { text-align: left; }
+.heat td.c { border-radius: 4px; font-weight: 500; background: color-mix(in srgb, var(--series-1) calc(var(--t) * 100%), var(--card)); min-width: 62px; }
+.heat td.c.hi { color: #fff; }
+.heat td.tot, .heat th.tot { color: var(--text2); font-weight: 600; }
+.mix { display: flex; flex-direction: column; gap: 18px; }
+.mix .lab { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.mix .lab span:last-child { color: var(--text2); }
+.bar { display: flex; gap: 2px; height: 40px; }
+.bar div { display: flex; align-items: center; padding: 0 12px; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.bar div:first-child { border-radius: 6px 0 0 6px; background: var(--series-1); color: var(--on-s1); }
+.bar div:last-child { border-radius: 0 6px 6px 0; background: var(--series-2); color: var(--on-s2); }
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--text); color: var(--bg); padding: 7px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.35; display: none; max-width: 240px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#tip b { display: block; font-weight: 600; }
+footer { color: var(--text2); font-size: 12.5px; }
+@media (max-width: 900px) { .c4, .c5, .c7, .c8 { grid-column: span 12; } h1 { font-size: 24px; } }
+@media (prefers-reduced-motion: no-preference) { .seg button { transition: background .15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Sales Dashboard 2024</h1>
+      <p class="sub">24,000 orders across 5 regions and 6 categories. Revenue in $K (thousands of dollars).</p>
+    </div>
+    <div class="seg" role="group" aria-label="View">
+      <button id="vCharts" aria-pressed="true">Charts</button>
+      <button id="vTables" aria-pressed="false">Tables</button>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+
+  <section class="grid">
+    <div class="card c8">
+      <h2>December peaks at $247K, 1.9× January</h2>
+      <p class="m">Revenue by month, $K</p>
+      <div class="chart-wrap"><div class="chart" id="chMonth"></div></div>
+      <div class="tbl-wrap" id="tMonth"></div>
+    </div>
+    <div class="card c4">
+      <h2>Electronics earns 27% of revenue</h2>
+      <p class="m">Revenue by category, $K</p>
+      <div class="chart-wrap"><div class="chart" id="chCat"></div></div>
+      <div class="tbl-wrap" id="tCat"></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card c4">
+      <h2>West leads at $520K</h2>
+      <p class="m">Revenue by region, $K</p>
+      <div class="chart-wrap"><div class="chart" id="chReg"></div></div>
+      <div class="tbl-wrap" id="tReg"></div>
+    </div>
+    <div class="card c4">
+      <h2>West customers spend most per order</h2>
+      <p class="m">Average order value, $</p>
+      <div class="chart-wrap"><div class="chart" id="chAov"></div></div>
+      <div class="tbl-wrap" id="tAov"></div>
+    </div>
+    <div class="card c4">
+      <h2>Online share grows from 55% to 60%</h2>
+      <p class="m">Revenue by quarter and channel, $K</p>
+      <div class="chart-wrap">
+        <div class="legend"><span><i class="s1b"></i>Online</span><span><i class="s2b"></i>Retail store</span></div>
+        <div class="chart" id="chQtr"></div>
+      </div>
+      <div class="tbl-wrap" id="tQtr"></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card c12">
+      <h2>Electronics leads in every region</h2>
+      <p class="m">Revenue by region for the three biggest categories, $K</p>
+      <div class="chart-wrap">
+        <div class="legend"><span><i class="s1b"></i>Electronics</span><span><i class="s2b"></i>Furniture</span><span><i class="s3b"></i>Clothing</span></div>
+        <div class="chart" id="chTop3"></div>
+      </div>
+      <div class="tbl-wrap" id="tTop3"></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card c7">
+      <h2>Electronics in the West is the top cell</h2>
+      <p class="m">Revenue by category and region, $K. Darker means higher.</p>
+      <div class="heat" id="heat"></div>
+    </div>
+    <div class="card c5">
+      <h2>Online and repeat buyers lead</h2>
+      <p class="m">Share of revenue by channel, and share of orders by customer type</p>
+      <div class="chart-wrap">
+        <div class="mix">
+          <div><div class="lab"><span>Channel</span><span>$1,913K revenue</span></div>
+            <div class="bar" id="barCh" role="img" aria-label="Online 58 percent, retail store 42 percent"></div></div>
+          <div><div class="lab"><span>Customer type</span><span>24,000 orders</span></div>
+            <div class="bar" id="barCu" role="img" aria-label="Returning 65 percent, new 35 percent"></div></div>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="tMix"></div>
+    </div>
+  </section>
+
+  <footer>Synthetic sample data for learning. These figures are not real business results.</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const monthly = [128,121,139,142,150,147,152,158,160,171,198,247];
+const regions = ["West","North","South","East","Central"];
+const cats = ["Electronics","Furniture","Clothing","Groceries","Sports","Books"];
+const matrix = [[150,120,105,92,53],[105,90,78,65,38],[92,78,70,60,38],[80,68,62,63,42],[59,48,48,38,31],[34,32,29,25,20]];
+const aov = [86,81,78,76,70];
+const qLabels = ["Q1","Q2","Q3","Q4"];
+const qOnline = [215,252,273,370], qStore = [173,187,197,246];
+const online = 1110, store = 803, returning = 15600, newC = 8400, orders = 24000;
+
+const sum = a => a.reduce((x,y) => x + y, 0);
+const total = sum(monthly);
+const catTot = matrix.map(sum);
+const regTot = regions.map((_, j) => sum(matrix.map(r => r[j])));
+const K = v => "$" + v.toLocaleString("en-US") + "K";
+const pct = (a, b) => Math.round(a / b * 100) + "%";
+const $ = s => document.querySelector(s);
+
+/* KPIs */
+const kp = [
+  ["Total revenue", "$" + (total/1000).toFixed(2) + "M", "December is 93% above January"],
+  ["Orders", orders.toLocaleString("en-US"), "5 regions, 6 categories"],
+  ["Average order value", "$" + (total*1000/orders).toFixed(1), "West highest at $86"],
+  ["Online share of revenue", pct(online, online+store), K(online) + " of " + K(total)],
+  ["Returning customers", pct(returning, orders), returning.toLocaleString("en-US") + " of " + orders.toLocaleString("en-US") + " orders"]
+];
+$("#kpis").innerHTML = kp.map(k => `<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="n">${k[2]}</div></div>`).join("");
+
+/* helpers */
+const NS = "http://www.w3.org/2000/svg";
+function S(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function ticksFor(max) { const steps = [10,20,25,50,100,200,250,500]; let st = steps.find(s => max / s <= 7) || 500; const top = Math.ceil(max / st) * st; const t = []; for (let v = 0; v <= top; v += st) t.push(v); return { top, t }; }
+function roundPath(x, y, w, h, r, where) { // data-end rounded, base square
+  r = Math.min(r, w / 2, h / 2);
+  if (where === "top") return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`;
+  if (where === "right") return `M${x},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x}Z`;
+  return `M${x},${y}h${w}v${h}h${-w}Z`;
+}
+const tip = $("#tip");
+function showTip(html, cx, cy) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let x = cx + 14, y = cy - r.height - 10;
+  if (x + r.width > innerWidth - 8) x = cx - r.width - 14;
+  if (y < 8) y = cy + 16;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+document.addEventListener("pointermove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (t) showTip(t.dataset.tip, e.clientX, e.clientY);
+  else if (!(e.target.closest && e.target.closest(".hoverable"))) hideTip();
+});
+document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest("[data-tip],.hoverable"))) hideTip(); });
+const tipHtml = (a, b) => `<b>${a}</b>${b}`;
+
+/* line chart */
+function drawLine(box, w) {
+  box.innerHTML = ""; const h = 300, m = { l: 40, r: 14, t: 26, b: 28 };
+  const svg = S("svg", { width: w, height: h, role: "img", "aria-label": "Monthly revenue line chart. Low of 121 thousand in February, peak of 247 thousand in December." }, box);
+  const { top, t } = ticksFor(Math.max(...monthly));
+  const pw = w - m.l - m.r, ph = h - m.t - m.b, band = pw / 12;
+  const X = i => m.l + band * (i + 0.5), Y = v => m.t + ph - v / top * ph;
+  t.forEach(v => { S("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? "ax" : "gl" }, svg); const tx = S("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", class: "tk" }, svg); tx.textContent = v; });
+  months.forEach((mo, i) => { if (w > 420 || i % 2 === 0) { const tx = S("text", { x: X(i), y: h - 8, "text-anchor": "middle", class: "tk" }, svg); tx.textContent = mo; } });
+  const pts = monthly.map((v, i) => [X(i), Y(v)]);
+  S("path", { class: "area", d: "M" + pts.map(p => p.join(",")).join("L") + `L${X(11)},${Y(0)}L${X(0)},${Y(0)}Z` }, svg);
+  S("path", { class: "lineS", d: "M" + pts.map(p => p.join(",")).join("L") }, svg);
+  [[0, "start"], [11, "end"]].forEach(([i, a]) => {
+    S("circle", { cx: pts[i][0], cy: pts[i][1], r: 5, class: "s1 ring" }, svg);
+    const tx = S("text", { x: pts[i][0] + (a === "end" ? 4 : -4), y: pts[i][1] - 12, "text-anchor": a, class: "vl" }, svg); tx.textContent = K(monthly[i]);
+  });
+  const xh = S("line", { class: "xh", y1: m.t, y2: m.t + ph, style: "display:none" }, svg);
+  const dot = S("circle", { r: 5, class: "s1 ring", style: "display:none" }, svg);
+  const ov = S("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", class: "hoverable" }, svg);
+  const move = e => {
+    const r = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(11, Math.floor((e.clientX - r.left - m.l) / band)));
+    xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.style.display = "";
+    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(monthly[i])); dot.style.display = "";
+    const prev = i ? ` · ${monthly[i] >= monthly[i-1] ? "+" : ""}${Math.round((monthly[i]/monthly[i-1]-1)*100)}% vs ${months[i-1]}` : "";
+    showTip(tipHtml(months[i] + " 2024", K(monthly[i]) + prev), e.clientX, e.clientY);
+  };
+  ov.addEventListener("pointermove", move); ov.addEventListener("pointerdown", move);
+  ov.addEventListener("pointerleave", () => { xh.style.display = "none"; dot.style.display = "none"; hideTip(); });
+}
+
+/* horizontal bars */
+function drawHBar(box, w, labels, values, tips) {
+  box.innerHTML = ""; const rowH = 38, th = 20, m = { l: 84, r: 54, t: 2, b: 2 }, h = labels.length * rowH + m.t + m.b;
+  const svg = S("svg", { width: w, height: h, role: "img", "aria-label": "Bar chart. " + labels.map((l, i) => l + " " + K(values[i])).join(", ") }, box);
+  const max = Math.max(...values), pw = w - m.l - m.r;
+  S("line", { x1: m.l, x2: m.l, y1: 0, y2: h, class: "ax" }, svg);
+  labels.forEach((l, i) => {
+    const y = m.t + i * rowH + (rowH - th) / 2, len = Math.max(4, values[i] / max * pw);
+    const lt = S("text", { x: m.l - 10, y: y + th / 2 + 4, "text-anchor": "end", class: "tk" }, svg); lt.textContent = l;
+    S("path", { d: roundPath(m.l, y, len, th, 4, "right"), class: "s1" }, svg);
+    const vt = S("text", { x: m.l + len + 8, y: y + th / 2 + 4, class: "vl" }, svg); vt.textContent = K(values[i]);
+    S("rect", { x: 0, y: m.t + i * rowH, width: w, height: rowH, fill: "transparent", "data-tip": tips[i] }, svg);
+  });
+}
+
+/* column charts (single or stacked) */
+function drawCols(box, w, labels, series, o) {
+  box.innerHTML = ""; const h = 270, m = { l: 38, r: 8, t: 24, b: 26 };
+  const svg = S("svg", { width: w, height: h, role: "img", "aria-label": o.aria }, box);
+  const tots = labels.map((_, i) => sum(series.map(s => s.values[i])));
+  const { top, t } = ticksFor(Math.max(...tots));
+  const pw = w - m.l - m.r, ph = h - m.t - m.b, band = pw / labels.length, bw = Math.min(46, band * 0.58);
+  const Y = v => m.t + ph - v / top * ph;
+  t.forEach(v => { S("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? "ax" : "gl" }, svg); const tx = S("text", { x: m.l - 7, y: Y(v) + 4, "text-anchor": "end", class: "tk" }, svg); tx.textContent = o.axis ? o.axis(v) : v; });
+  labels.forEach((l, i) => {
+    const cx = m.l + band * (i + 0.5), x = cx - bw / 2; let acc = 0;
+    series.forEach((s, k) => {
+      const y0 = Y(acc), y1 = Y(acc + s.values[i]), isTop = k === series.length - 1;
+      const p = S("path", { d: roundPath(x, y1, bw, y0 - y1, 4, isTop ? "top" : "none"), class: s.cls, "data-tip": o.tip(i, k) }, svg);
+      if (series.length > 1) p.setAttribute("style", "stroke:var(--card);stroke-width:2");
+      acc += s.values[i];
+    });
+    const vt = S("text", { x: cx, y: Y(tots[i]) - 7, "text-anchor": "middle", class: "vl" }, svg); vt.textContent = o.label(tots[i]);
+    const lt = S("text", { x: cx, y: h - 8, "text-anchor": "middle", class: "tk" }, svg); lt.textContent = l;
+  });
+}
+
+/* grouped columns */
+function drawGroup(box, w, labels, series, o) {
+  box.innerHTML = ""; const h = 300, m = { l: 38, r: 8, t: 22, b: 26 };
+  const svg = S("svg", { width: w, height: h, role: "img", "aria-label": o.aria }, box);
+  const { top, t } = ticksFor(Math.max(...series.flatMap(s => s.values)));
+  const pw = w - m.l - m.r, ph = h - m.t - m.b, band = pw / labels.length, n = series.length;
+  const bw = Math.min(40, (band * 0.78) / n - 3), gw = n * bw + (n - 1) * 3, Y = v => m.t + ph - v / top * ph;
+  t.forEach(v => { S("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? "ax" : "gl" }, svg); const tx = S("text", { x: m.l - 7, y: Y(v) + 4, "text-anchor": "end", class: "tk" }, svg); tx.textContent = v; });
+  labels.forEach((l, i) => {
+    const cx = m.l + band * (i + 0.5), x0 = cx - gw / 2;
+    series.forEach((s, k) => {
+      const x = x0 + k * (bw + 3), y = Y(s.values[i]);
+      S("path", { d: roundPath(x, y, bw, Y(0) - y, 4, "top"), class: s.cls, "data-tip": tipHtml(l + " · " + s.name, K(s.values[i])) }, svg);
+      if (bw >= 24) { const vt = S("text", { x: x + bw / 2, y: y - 6, "text-anchor": "middle", class: "vl", style: "font-size:11.5px" }, svg); vt.textContent = s.values[i]; }
+    });
+    const lt = S("text", { x: cx, y: h - 8, "text-anchor": "middle", class: "tk" }, svg); lt.textContent = l;
+  });
+}
+
+/* chart registry */
+const charts = [
+  [$("#chMonth"), (b, w) => drawLine(b, w)],
+  [$("#chCat"), (b, w) => drawHBar(b, w, cats, catTot, cats.map((c, i) => tipHtml(c, K(catTot[i]) + " · " + pct(catTot[i], total) + " of revenue")))],
+  [$("#chReg"), (b, w) => drawCols(b, w, regions, [{ cls: "s1", values: regTot }], { aria: "Revenue by region. " + regions.map((r, i) => r + " " + K(regTot[i])).join(", "), label: K, axis: v => v, tip: i => tipHtml(regions[i], K(regTot[i]) + " · " + pct(regTot[i], total) + " of revenue") })],
+  [$("#chAov"), (b, w) => drawCols(b, w, regions, [{ cls: "s1", values: aov }], { aria: "Average order value by region. " + regions.map((r, i) => r + " $" + aov[i]).join(", "), label: v => "$" + v, axis: v => "$" + v, tip: i => tipHtml(regions[i], "$" + aov[i] + " per order") })],
+  [$("#chQtr"), (b, w) => drawCols(b, w, qLabels, [{ name: "Online", cls: "s1", values: qOnline }, { name: "Retail store", cls: "s2", values: qStore }], { aria: "Quarterly revenue by channel. Q4 is highest at 616 thousand.", label: K, axis: v => v, tip: (i, k) => { const v = (k ? qStore : qOnline)[i]; return tipHtml(qLabels[i] + " · " + (k ? "Retail store" : "Online"), K(v) + " · " + pct(v, qOnline[i] + qStore[i]) + " of quarter"); } })]
+];
+charts.push([$("#chTop3"), (b, w) => drawGroup(b, w, regions, [{ name: "Electronics", cls: "s1", values: matrix[0] }, { name: "Furniture", cls: "s2", values: matrix[1] }, { name: "Clothing", cls: "s3", values: matrix[2] }], { aria: "Grouped bar chart of Electronics, Furniture and Clothing revenue by region. Electronics is highest in every region, 150 thousand in the West." })]);
+const ro = new ResizeObserver(es => es.forEach(e => { const c = charts.find(c => c[0] === e.target); const w = Math.floor(e.contentRect.width); if (c && w > 40) c[1](c[0], w); }));
+charts.forEach(c => ro.observe(c[0]));
+
+/* mix bars */
+function mixBar(el, a, b, la, lb) { const t = a + b; el.innerHTML = `<div style="flex:${a}" data-tip="${tipHtml(la, pct(a, t) + " (" + a.toLocaleString("en-US") + ")")}">${la} ${pct(a, t)}</div><div style="flex:${b}" data-tip="${tipHtml(lb, pct(b, t) + " (" + b.toLocaleString("en-US") + ")")}">${lb} ${pct(b, t)}</div>`; }
+mixBar($("#barCh"), online, store, "Online", "Retail store");
+mixBar($("#barCu"), returning, newC, "Returning", "New");
+
+/* heatmap */
+const hmax = 150;
+$("#heat").innerHTML = "<table><thead><tr><th>Category</th>" + regions.map(r => `<th>${r}</th>`).join("") + '<th class="tot">Total</th></tr></thead><tbody>' +
+  cats.map((c, i) => `<tr><td>${c}</td>` + matrix[i].map((v, j) => { const t = (0.1 + 0.85 * v / hmax).toFixed(2); return `<td class="c${t > 0.85 ? " hi" : ""}" style="--t:${t}" data-tip="${tipHtml(c + " · " + regions[j], K(v))}">${v}</td>`; }).join("") + `<td class="tot">${catTot[i]}</td></tr>`).join("") +
+  `<tr><td class="tot">Total</td>` + regTot.map(v => `<td class="tot">${v}</td>`).join("") + `<td class="tot">${total}</td></tr></tbody></table>`;
+
+/* table views */
+const tbl = (cols, rows) => "<table><thead><tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" + rows.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+$("#tMonth").innerHTML = tbl(["Month", "Revenue ($K)", "vs prior month"], months.map((m, i) => [m, monthly[i], i ? (monthly[i] >= monthly[i-1] ? "+" : "") + Math.round((monthly[i]/monthly[i-1]-1)*100) + "%" : "–"]));
+$("#tCat").innerHTML = tbl(["Category", "Revenue ($K)", "Share"], cats.map((c, i) => [c, catTot[i], pct(catTot[i], total)]));
+$("#tReg").innerHTML = tbl(["Region", "Revenue ($K)", "Share"], regions.map((r, i) => [r, regTot[i], pct(regTot[i], total)]));
+$("#tAov").innerHTML = tbl(["Region", "Average order ($)"], regions.map((r, i) => [r, aov[i]]));
+$("#tQtr").innerHTML = tbl(["Quarter", "Online ($K)", "Store ($K)", "Online share"], qLabels.map((q, i) => [q, qOnline[i], qStore[i], pct(qOnline[i], qOnline[i] + qStore[i])]));
+$("#tMix").innerHTML = tbl(["Group", "Value", "Share"], [["Online revenue ($K)", online, pct(online, online + store)], ["Retail store revenue ($K)", store, pct(store, online + store)], ["Returning orders", returning.toLocaleString("en-US"), pct(returning, orders)], ["New orders", newC.toLocaleString("en-US"), pct(newC, orders)]]);
+
+$("#tTop3").innerHTML = tbl(["Region", "Electronics ($K)", "Furniture ($K)", "Clothing ($K)"], regions.map((r, j) => [r, matrix[0][j], matrix[1][j], matrix[2][j]]));
+
+/* view toggle */
+function setView(v) { document.body.dataset.view = v; $("#vCharts").setAttribute("aria-pressed", v === "charts"); $("#vTables").setAttribute("aria-pressed", v === "tables"); hideTip(); }
+$("#vCharts").onclick = () => setView("charts"); $("#vTables").onclick = () => setView("tables");
+setView("charts");
+</script>
+
+</body></html>
